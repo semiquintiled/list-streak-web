@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Habit Tracker</title>
+
+  <!-- App name, theme color & full-screen home-screen launch -->
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="application-name" content="Habit Tracker" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Habit Tracker" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Built-in app icon (SVG data URI: no extra image file needed) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%232563eb'/%3E%3Cpath d='M52 100l28 28 60-64' fill='none' stroke='%23ffffff' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%232563eb'/%3E%3Cpath d='M52 100l28 28 60-64' fill='none' stroke='%23ffffff' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+
+  <!-- Embedded Web App Manifest -->
+  <link
+    rel="manifest"
+    href="data:application/manifest+json,%7B%22name%22%3A%22Habit%20Tracker%22%2C%22short_name%22%3A%22Habits%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f3f6fb%22%2C%22theme_color%22%3A%22%232563eb%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20192%20192'%253E%253Crect%20width%3D'192'%20height%3D'192'%20rx%3D'44'%20fill%3D'%25232563eb'%2F%253E%253Cpath%20d%3D'M52%20100l28%2028%2060-64'%20fill%3D'none'%20stroke%3D'%2523ffffff'%20stroke-width%3D'18'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D"
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    }
+
+    button,
+    .day-pill,
+    .goal-control {
+      user-select: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      height: fit-content;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    /* Customizable daily goal stepper */
+    .goal-control {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .goal-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6b7280;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .stepper-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: #374151;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .stepper-btn:disabled {
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .stepper-value {
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    /* Visual daily streak card */
+    .streak-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .streak-card.active {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+
+    .streak-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .streak-number {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .streak-card.active .streak-number {
+      color: #065f46;
+    }
+
+    .streak-best {
+      font-size: 0.8rem;
+      color: #6b7280;
+      font-weight: 500;
+    }
+
+    /* 7-day mini calendar strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .day-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 2px;
+      border-radius: 10px;
+    }
+
+    .day-pill.today {
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .streak-card.active .day-pill.today {
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .day-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #6b7280;
+    }
+
+    .day-pill.today .day-label {
+      color: #1d4ed8;
+    }
+
+    .streak-card.active .day-pill.today .day-label {
+      color: #047857;
+    }
+
+    .day-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #6b7280;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .day-pill.done .day-dot {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .day-pill.today:not(.done) .day-dot {
+      border: 2px solid #3b82f6;
+      background: #ffffff;
+      color: #1d4ed8;
+    }
+
+    .streak-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .streak-badge {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .streak-card.active .streak-badge {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #3b82f6;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .streak-card.active .progress-fill {
+      background: #10b981;
+    }
+
+    .streak-status {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: #4b5563;
+    }
+
+    .streak-card.active .streak-status {
+      color: #065f46;
+      font-weight: 500;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    #habit-input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      border: 1.5px solid #d1d5db;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    #habit-input:focus {
+      border-color: #3b82f6;
+    }
+
+    #add-btn {
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    #add-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* Habit list */
+    #habit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .habit-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .habit-item.completed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .habit-check {
+      width: 20px;
+      height: 20px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .habit-text {
+      flex: 1;
+      font-size: 0.96rem;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .habit-item.completed .habit-text {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+
+    .delete-btn:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 0.9rem;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Habit Tracker</h1>
+        <p id="subtitle" class="subtitle">Complete 5 habits a day to build your streak.</p>
+      </div>
+      <!-- Daily goal stepper -->
+      <div class="goal-control">
+        <span class="goal-label">Daily Goal</span>
+        <div class="stepper">
+          <button id="goal-minus" class="stepper-btn" type="button" aria-label="Decrease daily goal">−</button>
+          <span id="goal-value" class="stepper-value">5</span>
+          <button id="goal-plus" class="stepper-btn" type="button" aria-label="Increase daily goal">+</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Visual daily streak counter, 7-day strip & progress bar -->
+    <section id="streak-card" class="streak-card">
+      <div class="streak-top">
+        <span id="streak-number" class="streak-number">0-day streak</span>
+        <span id="streak-best" class="streak-best">Best: 0 days</span>
+      </div>
+
+      <div id="week-strip" class="week-strip" aria-label="Last 7 days"></div>
+
+      <div class="streak-header">
+        <span id="today-count">0 / 5 done today</span>
+        <span id="streak-badge" class="streak-badge">In Progress</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <p id="streak-status" class="streak-status">Add 5 habits to unlock today's goal.</p>
+    </section>
+
+    <!-- Add habit form -->
+    <div class="input-row">
+      <input
+        id="habit-input"
+        type="text"
+        placeholder="e.g. Drink a glass of water"
+        autocomplete="off"
+      />
+      <button id="add-btn" type="button">Add</button>
+    </div>
+
+    <!-- Dynamic list of habits -->
+    <ul id="habit-list"></ul>
+    <p id="empty-state" class="empty-state">No habits yet. Add your first one above!</p>
+  </main>
+
+  <script>
+    const MIN_GOAL = 1;
+    const MAX_GOAL = 20;
+    const STORAGE_KEY = "my_habit_tracker_v2";
+    const LEGACY_KEY = "my_habit_tracker_v1";
+    const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    const subtitle = document.getElementById("subtitle");
+    const goalMinus = document.getElementById("goal-minus");
+    const goalPlus = document.getElementById("goal-plus");
+    const goalValue = document.getElementById("goal-value");
+    const input = document.getElementById("habit-input");
+    const addBtn = document.getElementById("add-btn");
+    const list = document.getElementById("habit-list");
+    const emptyState = document.getElementById("empty-state");
+    const streakCard = document.getElementById("streak-card");
+    const streakNumber = document.getElementById("streak-number");
+    const streakBest = document.getElementById("streak-best");
+    const weekStrip = document.getElementById("week-strip");
+    const todayCount = document.getElementById("today-count");
+    const streakBadge = document.getElementById("streak-badge");
+    const progressFill = document.getElementById("progress-fill");
+    const streakStatus = document.getElementById("streak-status");
+
+    function getDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function shiftDate(dateKey, days) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const date = new Date(y, m - 1, d + days);
+      return getDateKey(date);
+    }
+
+    function parseLocalDate(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+          completedDates: Array.isArray(parsed.completedDates) ? parsed.completedDates : [],
+          lastActiveDate: parsed.lastActiveDate || getDateKey(),
+          dailyGoal: typeof parsed.dailyGoal === "number" ? parsed.dailyGoal : 5,
+        };
+      }
+
+      const legacyHabits = JSON.parse(localStorage.getItem(LEGACY_KEY) || "[]");
+      return {
+        habits: legacyHabits,
+        completedDates: [],
+        lastActiveDate: getDateKey(),
+        dailyGoal: 5,
+      };
+    }
+
+    let state = loadState();
+
+    function syncNewDay() {
+      const today = getDateKey();
+      if (state.lastActiveDate !== today) {
+        state.habits = state.habits.map((h) => ({ ...h, completed: false }));
+        state.lastActiveDate = today;
+        saveState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function calculateCurrentStreak(completedDates) {
+      const dateSet = new Set(completedDates);
+      const today = getDateKey();
+      const yesterday = shiftDate(today, -1);
+
+      let cursor = dateSet.has(today) ? today : dateSet.has(yesterday) ? yesterday : null;
+      if (!cursor) return 0;
+
+      let count = 0;
+      while (dateSet.has(cursor)) {
+        count += 1;
+        cursor = shiftDate(cursor, -1);
+      }
+      return count;
+    }
+
+    function calculateBestStreak(completedDates) {
+      if (completedDates.length === 0) return 0;
+      const sorted = [...new Set(completedDates)].sort();
+      let best = 1;
+      let run = 1;
+
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === shiftDate(sorted[i - 1], 1)) {
+          run += 1;
+          best = Math.max(best, run);
+        } else {
+          run = 1;
+        }
+      }
+      return best;
+    }
+
+    function updateTodayCredit() {
+      const today = getDateKey();
+      const done = state.habits.filter((h) => h.completed).length;
+      const hasToday = state.completedDates.includes(today);
+
+      if (done >= state.dailyGoal && !hasToday) {
+        state.completedDates.push(today);
+      } else if (done < state.dailyGoal && hasToday) {
+        state.completedDates = state.completedDates.filter((d) => d !== today);
+      }
+    }
+
+    function renderWeekStrip() {
+      const today = getDateKey();
+      const dateSet = new Set(state.completedDates);
+      weekStrip.innerHTML = "";
+
+      for (let offset = -6; offset <= 0; offset++) {
+        const key = shiftDate(today, offset);
+        const dateObj = parseLocalDate(key);
+        const isDone = dateSet.has(key);
+        const isToday = offset === 0;
+
+        const pill = document.createElement("div");
+        pill.className = "day-pill" + (isDone ? " done" : "") + (isToday ? " today" : "");
+        pill.title = key + (isDone ? " (Goal met)" : "");
+
+        const label = document.createElement("span");
+        label.className = "day-label";
+        label.textContent = isToday ? "Today" : DAY_NAMES[dateObj.getDay()];
+
+        const dot = document.createElement("span");
+        dot.className = "day-dot";
+        dot.textContent = isDone ? "✓" : String(dateObj.getDate());
+
+        pill.appendChild(label);
+        pill.appendChild(dot);
+        weekStrip.appendChild(pill);
+      }
+    }
+
+    function updateGoalUI() {
+      const goal = state.dailyGoal;
+      goalValue.textContent = String(goal);
+      goalMinus.disabled = goal <= MIN_GOAL;
+      goalPlus.disabled = goal >= MAX_GOAL;
+      subtitle.textContent = `Complete ${goal} ${goal === 1 ? "habit" : "habits"} a day to build your streak.`;
+    }
+
+    function updateStreakUI() {
+      const goal = state.dailyGoal;
+      const total = state.habits.length;
+      const done = state.habits.filter((h) => h.completed).length;
+      const goalMet = done >= goal;
+      const percent = Math.min((done / goal) * 100, 100);
+      const currentStreak = calculateCurrentStreak(state.completedDates);
+      const bestStreak = calculateBestStreak(state.completedDates);
+
+      streakNumber.textContent = `${currentStreak}-day streak`;
+      streakBest.textContent = `Best: ${bestStreak} ${bestStreak === 1 ? "day" : "days"}`;
+      todayCount.textContent = `${done} / ${goal} done today`;
+      progressFill.style.width = `${percent}%`;
+      streakCard.classList.toggle("active", goalMet);
+
+      if (goalMet) {
+        streakBadge.textContent = "Goal Met";
+        streakStatus.textContent = "Today's streak is locked in! Come back tomorrow to keep it going.";
+      } else if (total < goal) {
+        const needed = goal - total;
+        streakBadge.textContent = "Setup";
+        streakStatus.textContent = `Add ${needed} more ${needed === 1 ? "habit" : "habits"} to reach your daily goal of ${goal}.`;
+      } else {
+        const remaining = goal - done;
+        streakBadge.textContent = "In Progress";
+        streakStatus.textContent = `Complete ${remaining} more today to ${currentStreak > 0 ? "keep" : "start"} your streak.`;
+      }
+
+      renderWeekStrip();
+    }
+
+    function renderHabits() {
+      syncNewDay();
+      updateTodayCredit();
+      saveState();
+      updateGoalUI();
+
+      list.innerHTML = "";
+      emptyState.style.display = state.habits.length === 0 ? "block" : "none";
+
+      state.habits.forEach((habit, index) => {
+        const li = document.createElement("li");
+        li.className = "habit-item" + (habit.completed ? " completed" : "");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "habit-check";
+        checkbox.checked = habit.completed;
+        checkbox.addEventListener("change", () => toggleHabit(index));
+
+        const text = document.createElement("span");
+        text.className = "habit-text";
+        text.textContent = habit.text;
+        text.addEventListener("click", () => toggleHabit(index));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.setAttribute("aria-label", `Delete ${habit.text}`);
+        deleteBtn.textContent = "×";
+        deleteBtn.addEventListener("click", () => deleteHabit(index));
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(deleteBtn);
+        list.appendChild(li);
+      });
+
+      updateStreakUI();
+    }
+
+    function changeGoal(delta) {
+      const next = Math.min(MAX_GOAL, Math.max(MIN_GOAL, state.dailyGoal + delta));
+      if (next === state.dailyGoal) return;
+      state.dailyGoal = next;
+      renderHabits();
+    }
+
+    function addHabit() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      state.habits.push({ text, completed: false });
+      input.value = "";
+      input.focus();
+      renderHabits();
+    }
+
+    function toggleHabit(index) {
+      state.habits[index].completed = !state.habits[index].completed;
+      renderHabits();
+    }
+
+    function deleteHabit(index) {
+      state.habits.splice(index, 1);
+      renderHabits();
+    }
+
+    goalMinus.addEventListener("click", () => changeGoal(-1));
+    goalPlus.addEventListener("click", () => changeGoal(1));
+    addBtn.addEventListener("click", addHabit);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") addHabit();
+    });
+
+    renderHabits();
+  </script>
+</body>
+</html>
