@@ -1,0 +1,371 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habit Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      height: fit-content;
+    }
+
+    header {
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    /* Visual streak counter card */
+    .streak-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .streak-card.active {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+
+    .streak-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .streak-badge {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .streak-card.active .streak-badge {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #3b82f6;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .streak-card.active .progress-fill {
+      background: #10b981;
+    }
+
+    .streak-status {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: #4b5563;
+    }
+
+    .streak-card.active .streak-status {
+      color: #065f46;
+      font-weight: 500;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    #habit-input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      border: 1.5px solid #d1d5db;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    #habit-input:focus {
+      border-color: #3b82f6;
+    }
+
+    #add-btn {
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    #add-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* Habit list */
+    #habit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .habit-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .habit-item.completed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .habit-check {
+      width: 20px;
+      height: 20px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .habit-text {
+      flex: 1;
+      font-size: 0.96rem;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .habit-item.completed .habit-text {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+
+    .delete-btn:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 0.9rem;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Habit Tracker</h1>
+      <p class="subtitle">List at least 5 habits to activate your streak goal.</p>
+    </header>
+
+    <!-- Visual streak counter & progress bar -->
+    <section id="streak-card" class="streak-card">
+      <div class="streak-header">
+        <span id="streak-count">0 / 5 habits</span>
+        <span id="streak-badge" class="streak-badge">Streak Locked</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <p id="streak-status" class="streak-status">Add 5 more habits to unlock your streak.</p>
+    </section>
+
+    <!-- Add habit form -->
+    <div class="input-row">
+      <input
+        id="habit-input"
+        type="text"
+        placeholder="e.g. Drink a glass of water"
+        autocomplete="off"
+      />
+      <button id="add-btn" type="button">Add</button>
+    </div>
+
+    <!-- Dynamic list of habits -->
+    <ul id="habit-list"></ul>
+    <p id="empty-state" class="empty-state">No habits yet. Add your first one above!</p>
+  </main>
+
+  <script>
+    const STREAK_THRESHOLD = 5;
+    const STORAGE_KEY = "my_habit_tracker_v1";
+
+    // Grab elements from the page
+    const input = document.getElementById("habit-input");
+    const addBtn = document.getElementById("add-btn");
+    const list = document.getElementById("habit-list");
+    const emptyState = document.getElementById("empty-state");
+    const streakCard = document.getElementById("streak-card");
+    const streakCount = document.getElementById("streak-count");
+    const streakBadge = document.getElementById("streak-badge");
+    const progressFill = document.getElementById("progress-fill");
+    const streakStatus = document.getElementById("streak-status");
+
+    // Load saved habits from the browser (or start empty)
+    let habits = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    function saveHabits() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    }
+
+    function updateStreakUI() {
+      const total = habits.length;
+      const done = habits.filter((h) => h.completed).length;
+      const percent = Math.min((total / STREAK_THRESHOLD) * 100, 100);
+      const unlocked = total >= STREAK_THRESHOLD;
+
+      streakCount.textContent = `${total} / ${STREAK_THRESHOLD} habits`;
+      progressFill.style.width = `${percent}%`;
+      streakCard.classList.toggle("active", unlocked);
+
+      if (unlocked) {
+        streakBadge.textContent = "Streak Active";
+        streakStatus.textContent = `${done} of ${total} completed today. Keep going!`;
+      } else {
+        const remaining = STREAK_THRESHOLD - total;
+        streakBadge.textContent = "Streak Locked";
+        streakStatus.textContent = `Add ${remaining} more ${remaining === 1 ? "habit" : "habits"} to unlock your streak.`;
+      }
+    }
+
+    function renderHabits() {
+      list.innerHTML = "";
+      emptyState.style.display = habits.length === 0 ? "block" : "none";
+
+      habits.forEach((habit, index) => {
+        const li = document.createElement("li");
+        li.className = "habit-item" + (habit.completed ? " completed" : "");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "habit-check";
+        checkbox.checked = habit.completed;
+        checkbox.addEventListener("change", () => toggleHabit(index));
+
+        const text = document.createElement("span");
+        text.className = "habit-text";
+        text.textContent = habit.text;
+        text.addEventListener("click", () => toggleHabit(index));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.setAttribute("aria-label", `Delete ${habit.text}`);
+        deleteBtn.textContent = "×";
+        deleteBtn.addEventListener("click", () => deleteHabit(index));
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(deleteBtn);
+        list.appendChild(li);
+      });
+
+      updateStreakUI();
+    }
+
+    function addHabit() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      habits.push({ text, completed: false });
+      input.value = "";
+      input.focus();
+      saveHabits();
+      renderHabits();
+    }
+
+    function toggleHabit(index) {
+      habits[index].completed = !habits[index].completed;
+      saveHabits();
+      renderHabits();
+    }
+
+    function deleteHabit(index) {
+      habits.splice(index, 1);
+      saveHabits();
+      renderHabits();
+    }
+
+    // Add on button click or Enter key
+    addBtn.addEventListener("click", addHabit);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") addHabit();
+    });
+
+    // Initial render
+    renderHabits();
+  </script>
+</body>
+</html>
+```
